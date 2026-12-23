@@ -1,4 +1,3 @@
-
 FROM php:8.2-apache-bookworm
 
 # Instalar dependências e extensões do PostgreSQL
@@ -22,7 +21,6 @@ COPY 000-default.conf /etc/apache2/sites-available/000-default.conf
 
 # Instalar dependências do PHP
 COPY composer.json composer.lock ./
-
 RUN composer install --no-dev --optimize-autoloader --no-scripts
 
 # Copiar aplicação
@@ -31,8 +29,9 @@ COPY . .
 # Otimizar autoload
 RUN composer dump-autoload --optimize --no-dev
 
-# Permissões
-RUN chown -R www-data:www-data /var/www/html
+# Permissões: Define o dono e garante que as pastas sejam legíveis (755)
+RUN chown -R www-data:www-data /var/www/html && \
+    chmod -R 755 /var/www/html
 
 # Porta do Apache
 EXPOSE 80
