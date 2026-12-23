@@ -22,7 +22,7 @@ if (!isset($_COOKIE['identificador_cliente'])) {
 }
 
 // --- 3) Agora sim mapeia para client_id em sessão ---
-require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/includes/db.php';
 if (empty($_SESSION['client_id']) && !empty($_COOKIE['identificador_cliente'])) {
     $cookie = $_COOKIE['identificador_cliente'];
     $stmt = $pdo->prepare("SELECT id FROM clients WHERE identificador_cookie = ?");
