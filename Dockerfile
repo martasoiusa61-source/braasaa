@@ -1,44 +1,40 @@
-FROM php:8.2-apache-bullseye
 
-# Habilitar mod_rewrite e instalar dependências
-# 1. Habilita o mod_rewrite (necessário para o .htaccess)
-# 2. Instala dependências e extensões do PHP
-RUN a2enmod rewrite \
-    && apt-get update && apt-get install -y \
+FROM php:8.2-apache-bookworm
+
+# Instalar dependências e extensões do PostgreSQL
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
         libpq-dev \
         unzip \
         git \
-    && docker-php-ext-install pdo pdo_pgsql pgsql \
+    && docker-php-ext-install pdo_pgsql pgsql \
+    && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
 
-# Instalar composer
-# Copia o binário do composer da imagem oficial
+# Instalar Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# Definir o diretório de trabalho padrão do Apache
+# Diretório da aplicação
 WORKDIR /var/www/html
 
-# *** AJUSTE PRINCIPAL: Copia a nova configuração do Virtual Host do Apache ***
-# Isso sobrescreve a configuração padrão, apontando para 'public/'
+# Configuração do Apache
 COPY 000-default.conf /etc/apache2/sites-available/000-default.conf
 
-# Copiar arquivos do composer e instalar dependências (aproveita o cache)
+# Instalar dependências do PHP
 COPY composer.json composer.lock ./
-# Instala as dependências (sem desenvolvimento e otimizado)
+
 RUN composer install --no-dev --optimize-autoloader --no-scripts
 
-# Copiar o restante da aplicação
-# Copia todo o código da aplicação (incluindo a pasta public)
+# Copiar aplicação
 COPY . .
 
-# Executar scripts do composer (se houver) e otimizar
-RUN composer dump-autoload --optimize && composer run-script post-install-cmd --no-dev || true
+# Otimizar autoload
+RUN composer dump-autoload --optimize --no-dev
 
-# Definir permissões
-# Garante que o usuário www-data (padrão do Apache) possa ler/escrever nos arquivos
+# Permissões
 RUN chown -R www-data:www-data /var/www/html
 
-# Expor a porta e iniciar o servidor
+# Porta do Apache
 EXPOSE 80
-# O comando padrão da imagem PHP-Apache para iniciar o servidor
+
 CMD ["apache2-foreground"]
